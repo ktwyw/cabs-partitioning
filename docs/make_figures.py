@@ -17,7 +17,7 @@ from matplotlib.animation import FuncAnimation, PillowWriter
 from scipy.spatial import ConvexHull
 
 import cabs_partition as cp
-from cabs_partition import theory
+from cabs_partition import ellipsoid, theory
 
 OUT = Path(__file__).parent / "img"
 ORDER = ["slit", "channel", "cylinder", "box", "sphere"]
@@ -152,6 +152,37 @@ def figure_universality(theme, chains):
     plt.close(fig)
 
 
+def figure_ellipsoid(theme):
+    """Hard ellipsoids: theory against CABS in the five pores, and spheroids in a cylinder."""
+    t = use(theme)
+    fig, axes_ = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
+    ax = axes_[0]
+    shape = (1.0, 2.0, 3.5)
+    rs = ellipsoid.steric_radius(shape)
+    y = np.linspace(0.02, 0.62, 16)
+    y_fine = np.linspace(0.005, 0.7, 150)
+    cabs = cp.partition_coefficients_rigid(cp.ellipsoid_points(shape, 3000), rs / y, n_orientations=6000, seed=1)
+    for name, color in zip(ORDER, t["series"]):
+        ax.plot(y_fine, ellipsoid.partition(name, shape, rs / y_fine), color=color, lw=1.5)
+        ax.plot(y, cabs.K[name], "o", ms=4.5, color=color, mec=t["surface"], mew=0.6, label=LABELS[name])
+    ax.set(xlim=(0, 0.7), ylim=(0, 1), xlabel="$R_s\\,/\\,d$", ylabel="partition coefficient $K_0$",
+           title="Ellipsoid with semi-axes 1 : 2 : 3.5")
+    ax.legend(loc="upper right", title="theory (lines)\nCABS (symbols)", alignment="left")
+    ax = axes_[1]
+    lam = np.linspace(0.005, 1.0, 200)
+    family = ((1.0, "sphere"), (2.0, "prolate, c/a = 2"), (1e-6, "flat disc"), (5.0, "prolate, c/a = 5"))
+    for (ratio, label), color in zip(family, t["series"]):
+        spheroid = (1.0, 1.0, ratio)
+        ax.plot(lam, ellipsoid.cylinder(spheroid, 2 * ellipsoid.steric_radius(spheroid) / lam), color=color,
+                label=f"{label}  ($C_2$ = {ellipsoid.roundness(spheroid):.2f})")
+    ax.plot(lam, theory.rod("cylinder", 2 * lam), color=t["ink"], lw=1.4, ls=(0, (4, 3)), label="thin rod  ($C_2$ = 0)")
+    ax.set(xlim=(0, 1), xlabel="$R_s\\,/\\,R_p$", title="Spheroids in a cylindrical pore (theory)")
+    ax.legend(loc="upper right")
+    fig.tight_layout()
+    fig.savefig(OUT / f"ellipsoid_{theme}.png", dpi=110)
+    plt.close(fig)
+
+
 # ----------------------------------------------------------------------------- animation
 def animation_method(theme, ensemble, n_beads=300, seed=21, frames=44):
     """One conformation in a cylindrical pore that shrinks: where can the pore axis be?
@@ -256,6 +287,7 @@ def main():
         figure_pores(theme)
         figure_partition(theme, long_chain, x)
         figure_universality(theme, chains)
+        figure_ellipsoid(theme)
         animation_method(theme, ensemble, n_beads=n_anim)
     for path in sorted(OUT.iterdir()):
         print(f"{path.name:28s} {path.stat().st_size / 1e3:8.0f} kB")

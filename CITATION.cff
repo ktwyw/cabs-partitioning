@@ -4,7 +4,7 @@ title: "cabs-partition: partition coefficients of a freely jointed chain in pore
 authors:
   - family-names: Wang
     given-names: Yanwei
-version: 0.1.0
+version: 0.2.0
 license: MIT
 repository-code: "https://github.com/ktwyw/cabs-partitioning"
 preferred-citation:

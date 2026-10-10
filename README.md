@@ -4,6 +4,7 @@
 
 Equilibrium partition coefficients of a freely jointed chain between a dilute bulk solution
 and a pore, for five pore shapes and any number of pore sizes from a single calculation.
+Also for rigid nanoparticles, with exact theory for ellipsoids.
 
 <p align="center">
 <picture>
@@ -182,9 +183,67 @@ square and cube of the slit result for channel and box), the partition coefficie
 rod in all five pores (`rod`), a hard sphere (`hard_sphere`), the wide-pore expansions
 (`wide_pore`) and the span distribution of a long ideal chain (`span_pdf_ideal`).
 
+## Rigid nanoparticles and ellipsoids
+
+A rigid particle has no conformations, only orientations. Two routes are provided, which share
+no code.
+
+**CABS for any rigid body.** Give the particle as a set of points (surface points, or the
+atoms of a structure; only the convex hull matters):
+
+```python
+import cabs_partition as cp
+
+points = cp.ellipsoid_points((5.0, 5.0, 20.0), 3000)        # a 10 nm x 40 nm nanorod, in nm
+result = cp.partition_coefficients_rigid(points, [15, 30, 50, 100], n_orientations=5000, seed=1)
+print(result.K["cylinder"], result.Rs, result.C2)
+```
+
+**Theory for a hard ellipsoid** with semi-axes a, b, c (`cabs_partition.ellipsoid`), derived in
+[`docs/ellipsoid_theory.md`](docs/ellipsoid_theory.md). The accompanying paper, with the scripts that
+reproduce its figures, is in
+[`ellipsoid-partitioning-paper`](https://github.com/ktwyw/ellipsoid-partitioning-paper).
+
+```python
+from cabs_partition import ellipsoid
+
+axes = (5.0, 5.0, 20.0)
+ellipsoid.steric_radius(axes)                  # Rs = R_G(a², b², c²), Carlson's elliptic integral
+ellipsoid.roundness(axes)                      # C2 = S / (4 pi Rs²), S the surface area
+ellipsoid.partition("cylinder", axes, [15, 30, 50, 100])
+ellipsoid.smallest_pore(axes)                  # below these sizes the particle cannot enter
+```
+
+For wide pores the results are exact polynomials (λ = R_s/R_p, with R_p = d/2):
+
+| Pore | K₀ | Exact for | K₀ = 0 below |
+| --- | --- | --- | --- |
+| slit | 1 − 2R_s/d | d ≥ 2a_max | d = 2a_min |
+| square channel | 1 − 4R_s/d + 4M₂/d² | d ≥ 2a_max | d = √(2(a_mid² + a_min²)) |
+| cubic box | 1 − 6R_s/d + 12M₂/d² − 8M₃/d³ | d ≥ 2a_max | d = 2√((a² + b² + c²)/3) |
+| cylinder | 1 − 2λ + C₂λ² | R_p ≥ a_max²/a_min | R_p = a_mid |
+| sphere | 1 − 3λ + 3C₂λ² − abc/R_p³ | R_p ≥ a_max²/a_min | R_p = a_max |
+
+M₂ and M₃ are orientation averages of products of widths. For narrower pores the module
+evaluates one- or two-dimensional integrals; for the cylinder these rest on the exact area of
+a disc eroded by the elliptical shadow of the particle. The cylinder result identifies the
+coefficient C₂ of the 2010 article, for any convex particle, as its surface area relative to
+that of a sphere of radius R_s.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/ellipsoid_dark.png">
+  <img src="docs/img/ellipsoid_light.png" alt="Left: partition coefficient of an ellipsoid with semi-axes 1 : 2 : 3.5 in the five pores against Rs/d; theory as lines and the rigid-body CABS calculation as symbols coincide. Right: spheroids in a cylindrical pore against Rs/Rp, ordered by the roundness C2 from sphere to thin rod; the flat disc reaches zero at Rs/Rp = pi/4." width="900">
+</picture>
+</p>
+
+*Left: theory and CABS for a triaxial ellipsoid. Right: spheroids in a cylinder, which reproduces
+Fig. 4 of the Supporting Information of the 2010 article: the curves are ordered by C₂ at
+moderate R_s/R_p, and the flat disc can no longer enter at R_s/R_p = π/4.*
+
 ## Validation
 
-`pytest` runs in about a minute and checks:
+`pytest` runs in about two minutes and checks:
 
 | Check | Tolerance |
 | --- | --- |
@@ -199,10 +258,14 @@ rod in all five pores (`rod`), a hard sphere (`hard_sphere`), the wide-pore expa
 | convex-hull reduction gives identical results | to rounding |
 | results independent of the number of worker processes | bit for bit |
 | same seed, different size lists: same result at a common size | to rounding |
+| ellipsoid theory against rigid-body CABS, Monte Carlo over orientations, brute-force insertion, the exact rod (needle limit) and the sphere | 10⁻⁶ to 6 × 10⁻³, depending on the route |
+| ellipsoid: three routes for the spherical cavity; wide-pore polynomials against routes that do not use them | 10⁻⁹ to 10⁻¹² |
 
 [`notebooks/reproduce_figures.ipynb`](notebooks/reproduce_figures.ipynb) recomputes the
 freely-jointed-chain results of Figures 4, 5, 6 and 8 of the 2008 article and of Figures 1(a)
 and 6 and Table 4 of the Supporting Information of the 2010 article.
+[`notebooks/ellipsoids.ipynb`](notebooks/ellipsoids.ipynb) compares theory and CABS for
+ellipsoids and works through a nanorod example.
 
 The figures and the animation on this page are produced by
 [`docs/make_figures.py`](docs/make_figures.py) from the package itself.
