@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the two articles that introduced the method: Wang, Peters, Hansen, Hassager, J. Chem. Phys. 128, 124904 (2008), doi:10.1063/1.2842073, and Wang, Teraoka, Hansen, Peters, Hassager, Macromolecules 43, 1651 (2010), doi:10.1021/ma902377g."
+title: "cabs-partition: partition coefficients of a freely jointed chain in pores by the CABS method"
+authors:
+  - family-names: Wang
+    given-names: Yanwei
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/ktwyw/cabs-partitioning"
+preferred-citation:
+  type: article
+  title: "Equilibrium partitioning of macromolecules in confining geometries: Improved universality with a new molecular size parameter"
+  authors:
+    - family-names: Wang
+      given-names: Yanwei
+    - family-names: Peters
+      given-names: Günther H.
+    - family-names: Hansen
+      given-names: Flemming Y.
+    - family-names: Hassager
+      given-names: Ole
+  journal: "The Journal of Chemical Physics"
+  volume: 128
+  start: 124904
+  year: 2008
+  doi: "10.1063/1.2842073"
+references:
+  - type: article
+    title: "A Theoretical Study of the Separation Principle in Size Exclusion Chromatography"
+    authors:
+      - family-names: Wang
+        given-names: Yanwei
+      - family-names: Teraoka
+        given-names: Iwao
+      - family-names: Hansen
+        given-names: Flemming Y.
+      - family-names: Peters
+        given-names: Günther H.
+      - family-names: Hassager
+        given-names: Ole
+    journal: "Macromolecules"
+    volume: 43
+    start: 1651
+    end: 1659
+    year: 2010
+    doi: "10.1021/ma902377g"

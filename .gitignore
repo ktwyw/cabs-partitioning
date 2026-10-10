@@ -1,0 +1,14 @@
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+build/
+dist/
+*.egg-info/
+k0.csv
+.ruff_cache/
+.coverage
