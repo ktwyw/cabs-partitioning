@@ -52,8 +52,8 @@ def main(argv=None) -> int:
     names = GEOMETRIES if "all" in chosen else tuple(dict.fromkeys(chosen))
     if args.out and not os.path.isdir(os.path.dirname(os.path.abspath(args.out))):
         parser.error(f"the folder for --out does not exist: {args.out}")
-    if args.conformations != int(args.conformations):
-        parser.error("--conformations must be a whole number")
+    if not np.isfinite(args.conformations) or args.conformations < 1 or args.conformations != int(args.conformations):
+        parser.error("--conformations must be a positive whole number")
     try:
         if args.sizes is not None:
             sizes = np.array(args.sizes)

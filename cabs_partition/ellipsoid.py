@@ -68,8 +68,8 @@ def _axes(axes):
 
 def _sizes(sizes):
     d = np.atleast_1d(np.asarray(sizes, dtype=float))
-    if d.ndim != 1 or not np.isfinite(d).all() or (d <= 0).any():
-        raise ValueError("sizes must be positive and finite")
+    if d.ndim != 1 or d.size == 0 or not np.isfinite(d).all() or (d <= 0).any():
+        raise ValueError("sizes must be a non-empty one-dimensional array of positive, finite numbers")
     return d
 
 
@@ -131,6 +131,9 @@ def _sphere_rule(n=160):
     Gauss-Legendre in cos(theta) and in phi.  The integrands are even in every component
     of u, so one octant suffices.
     """
+    n = int(n)
+    if n < 2:
+        raise ValueError("n must be at least 2")
     x, w = np.polynomial.legendre.leggauss(n)
     c = 0.5 * (x + 1)
     phi = 0.5 * (x + 1) * (np.pi / 2)
@@ -144,6 +147,9 @@ def _rotation_rule(n=48):
 
     Trapezoid rule in the two periodic angles, Gauss-Legendre in cos(beta).
     """
+    n = int(n)
+    if n < 2:
+        raise ValueError("n must be at least 2")
     alpha = (np.arange(2 * n) + 0.5) * np.pi / n
     gamma = (np.arange(2 * n) + 0.5) * np.pi / n
     x, w = np.polynomial.legendre.leggauss(n)
@@ -253,14 +259,22 @@ def _boundary_arc(p, q, radius, n_t=96):
 def eroded_disc_area(p, q, radius):
     """Area of the set of points c such that the disc of the given radius about c covers the ellipse.
 
-    ``p >= q`` are the semi-axes.  The result is 0 for radius < p and equals
+    ``p`` and ``q`` are the positive semi-axes (in either order); below ``p >= q`` denotes the
+    sorted pair.  The result is 0 for radius < p and equals
 
         pi radius^2 - radius * perimeter + pi p q
 
     for radius >= p^2 / q, the largest radius of curvature of the ellipse.  In between the
     region has two corners and the area is obtained by quadrature along its boundary.
     """
-    p, q, radius = np.broadcast_arrays(np.asarray(p, float), np.asarray(q, float), np.asarray(radius, float))
+    p_in, q_in, r_in = np.asarray(p, float), np.asarray(q, float), np.asarray(radius, float)
+    if not (np.isfinite(p_in).all() and np.isfinite(q_in).all() and np.isfinite(r_in).all()):
+        raise ValueError("p, q and radius must be finite")
+    if (p_in <= 0).any() or (q_in <= 0).any() or (r_in < 0).any():
+        raise ValueError("semi-axes p, q must be positive and radius not negative")
+    scalar = p_in.ndim == 0 and q_in.ndim == 0 and r_in.ndim == 0
+    p_b, q_b, r_b = np.broadcast_arrays(p_in, q_in, r_in)
+    p, q, radius = np.maximum(p_b, q_b), np.minimum(p_b, q_b), r_b
     perimeter = 4 * p * special.ellipe(1 - (q / p) ** 2)
     area = np.array(np.where(radius >= p, np.pi * radius**2 - radius * perimeter + np.pi * p * q, 0.0))
     corners = (radius >= p) & (radius * q < p**2)               # only these need the boundary integral
@@ -270,7 +284,7 @@ def eroded_disc_area(p, q, radius):
         part = index[start:start + 50_000]
         x, _, _, dy, weights = _boundary_arc(flat_p[part], flat_q[part], flat_r[part])
         flat_area[part] = 4 * (weights * x * dy).sum(axis=1)
-    return area
+    return float(area) if scalar else area
 
 
 def _shadow(axes, n_dir):
@@ -312,21 +326,47 @@ def cylinder(axes, sizes, n_dir=96):
 def _farthest_distance(axes, c):
     """Distance from each point c (m, 3) to the farthest point of the ellipsoid.
 
-    The farthest point x satisfies x_i = a_i^2 c_i / (a_i^2 - t) with t > a_max^2 the root of
-    sum_i a_i^2 c_i^2 / (t - a_i^2)^2 = 1; the distance is t sqrt(sum_i c_i^2 / (t - a_i^2)^2).
-    The left-hand side is convex and decreasing in t, so Newton's method started to the left
-    of the root converges monotonically.
+    The farthest point x satisfies x_i = a_i^2 c_i / (a_i^2 - t) with t = a_max^2 + s (s > 0)
+    the root of F(s) = sum_i a_i^2 c_i^2 / (s + a_max^2 - a_i^2)^2 = 1, unless c has zero
+    projection on the maximal semi-axis eigenspace and sum_{a_i < a_max} a_i^2 c_i^2 /
+    (a_max^2 - a_i^2)^2 <= 1, where t = a_max^2 and the exact distance is
+    a_max * sqrt(1 + sum_{a_i < a_max} c_i^2 / (a_max^2 - a_i^2)).  Solving the concave
+    secular form F(s)^(-1/2) - 1 = 0 from a tight lower bound converges monotonically.
     """
+    axes = _axes(axes)
+    c = np.asarray(c, dtype=float)
     a2 = axes**2
     top = a2.max()
-    lead = np.abs(c[:, np.argmax(a2)])
-    t = top + np.sqrt(top) * np.maximum(lead, 1e-300)           # here the left-hand side is >= 1
-    for _ in range(60):
-        gap = t[:, None] - a2
-        g = (a2 * c**2 / gap**2).sum(axis=1) - 1
-        dg = -2 * (a2 * c**2 / gap**3).sum(axis=1)
-        t = t - g / dg
-    return t * np.sqrt((c**2 / (t[:, None] - a2) ** 2).sum(axis=1))
+    a_top = np.sqrt(top)
+    d = top - a2
+    is_top = d == 0.0
+    low = ~is_top
+    c_top = np.linalg.norm(c[:, is_top], axis=1)
+    tiny_top = c_top <= 1e-18 * a_top
+    c_low = c[:, low]
+    s_low = ((axes[low] * c_low / d[low]) ** 2).sum(axis=1) if low.any() else np.zeros(len(c))
+    degen = tiny_top & (s_low <= 1.0)
+    out = np.empty(len(c))
+    if degen.any():
+        extra = (c_low[degen] ** 2 / d[low]).sum(axis=1) if low.any() else 0.0
+        out[degen] = a_top * np.sqrt(1.0 + extra)
+    active = ~degen
+    if active.any():
+        ca = np.abs(c[active]).copy()
+        ca[tiny_top[active][:, None] & is_top] = 0.0
+        ct = np.where(tiny_top[active], 0.0, c_top[active])
+        s = np.maximum(a_top * ct, np.maximum((axes * ca - d).max(axis=1), 0.0))
+        s_hi = np.linalg.norm(ca * axes, axis=1)
+        nonzero = ca > 0.0
+        for _ in range(12):
+            gap = np.where(nonzero, s[:, None] + d, 1.0)
+            r2 = np.where(nonzero, (axes * ca / gap) ** 2, 0.0)
+            f = r2.sum(axis=1)
+            fp_pos = (r2 / gap).sum(axis=1)
+            s = np.clip(s + (f - np.sqrt(f)) / fp_pos, s, s_hi)
+        gap = np.where(nonzero, s[:, None] + d, 1.0)
+        out[active] = (top + s) * np.sqrt(np.where(nonzero, (ca / gap) ** 2, 0.0).sum(axis=1))
+    return out
 
 
 def _sphere_quadrature(axes, radius, n_dir=48):
@@ -361,7 +401,8 @@ def sphere(axes, sizes):
     radius = d / 2
     out = np.zeros(d.shape)
     wide = radius >= hi**2 / lo
-    out[wide] = wide_pore("sphere", axes, d[wide])
+    if wide.any():
+        out[wide] = wide_pore("sphere", axes, d[wide])
     rest = ~wide & (radius > hi)
     prolate = mid - lo <= 1e-12 * hi                # two short axes equal: the symmetry axis is the long one
     oblate = hi - mid <= 1e-12 * hi

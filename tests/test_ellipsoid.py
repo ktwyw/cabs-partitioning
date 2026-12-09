@@ -53,6 +53,41 @@ def test_eroded_disc_area_limits():
         assert float(el.eroded_disc_area(2, 1, radius)) == pytest.approx(smooth, abs=1e-8)
     assert float(el.eroded_disc_area(2, 1, 3.0)) > np.pi * 9 - 3 * perimeter + 2 * np.pi + 1e-3   # well below: larger
     assert float(el.eroded_disc_area(1.5, 1.5, 4.0)) == pytest.approx(np.pi * 2.5**2)   # a circle inside a circle
+    assert np.ndim(el.eroded_disc_area(2.0, 1.0, 3.0)) == 0
+    assert el.eroded_disc_area(1.0, 2.0, 3.0) == pytest.approx(el.eroded_disc_area(2.0, 1.0, 3.0), rel=0, abs=1e-14)
+    arr = el.eroded_disc_area([1.0, 2.0], [2.0, 1.0], [3.0, 3.0])
+    assert arr.shape == (2,) and arr[0] == pytest.approx(arr[1], rel=0, abs=1e-14)
+    for bad in ((0.0, 1.0, 2.0), (1.0, -1.0, 2.0), (2.0, 1.0, -0.1), (np.nan, 1.0, 2.0), (2.0, 1.0, np.inf)):
+        with pytest.raises(ValueError):
+            el.eroded_disc_area(*bad)
+    for bad_sizes in ([], [0.0], [-1.0], [np.nan], [np.inf]):
+        with pytest.raises(ValueError):
+            el.slit((1, 2, 3), bad_sizes)
+    with pytest.raises(ValueError):
+        el.slit((1, 2, 3), 5.0, n=1)
+    with pytest.raises(ValueError):
+        el.channel((1, 2, 3), 5.0, n=1)
+
+
+def test_farthest_distance_on_hyperplanes_and_spheroids():
+    tri = np.array([1.0, 2.0, 3.5])
+    pts_tri = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.4, 0.7, 0.0], [20.0, 0.0, 0.0],
+                        [0.1, 0.2, 1e-15], [0.1, 0.2, 1e-155], [0.1, 0.2, 1e-300]])
+    got = el._farthest_distance(tri, pts_tri)
+    assert np.isfinite(got).all()
+    assert got[0] == pytest.approx(3.5, abs=1e-14)
+    assert got[1] == pytest.approx(3.5 * np.sqrt(1 + 0.1**2 / (3.5**2 - 1.0**2)), abs=1e-13)
+    assert got[2] == pytest.approx(3.5 * np.sqrt(1 + 0.4**2 / (3.5**2 - 1.0**2) + 0.7**2 / (3.5**2 - 2.0**2)), abs=1e-13)
+    assert got[3] == pytest.approx(21.0, abs=1e-12)
+    assert got[5] == pytest.approx(got[6], abs=1e-14)
+    for oblate in (np.array([2.0, 2.0, 0.5]), np.array([2.0, 2.0 - 1e-13, 0.5])):
+        mesh = cp.ellipsoid_points(oblate, 40_000)
+        centres = np.array([[0.0, 1.5, 0.1], [1.5, 0.0, 0.1], [0.0, 0.0, 0.1], [0.0, 0.0, 0.0]])
+        approx = np.linalg.norm(mesh[None, :, :] - centres[:, None, :], axis=2).max(axis=1)
+        exact = el._farthest_distance(oblate, centres)
+        assert np.isfinite(exact).all() and np.allclose(exact, approx, atol=2e-4)
+    sph = el._farthest_distance(np.array([1.5, 1.5, 1.5]), np.array([[0.0, 0.0, 0.0], [3.0, 4.0, 0.0]]))
+    assert np.allclose(sph, [1.5, 6.5], atol=1e-14)
 
 
 @pytest.mark.parametrize("name", GEOMETRIES)
@@ -210,3 +245,21 @@ def test_rigid_body_interior_points_do_not_matter():
         assert np.allclose(a.K[name], b.K[name], atol=2e-3)     # the reference point moves slightly, the average does not
     with pytest.raises(ValueError):
         cp.partition_coefficients_rigid(np.zeros((3, 2)), [1.0])
+
+
+def test_rigid_body_single_point_cube_and_bad_inputs():
+    point = cp.partition_coefficients_rigid(np.zeros((1, 3)), [0.5, 2.0], n_orientations=40, seed=7)
+    assert point.Rs == 0.0 and point.Rs_err == 0.0 and point.C2 == 0.0 and point.C2_err == 0.0
+    for name in GEOMETRIES:
+        assert np.allclose(point.K[name], 1.0)
+    cube = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
+    cube_res = cp.partition_coefficients_rigid(cube, [8.0], n_orientations=20_000, seed=8)
+    assert cube_res.Rs == pytest.approx(1.5, abs=5 * cube_res.Rs_err + 1e-4)
+    assert cube_res.C2 == pytest.approx(8 / (3 * np.pi), abs=5 * cube_res.C2_err + 1e-3)
+    for bad_pts in (((1, 1, 1), 3), ((1, 1, np.inf), 100), ((1, -1, 1), 100)):
+        with pytest.raises(ValueError):
+            cp.ellipsoid_points(*bad_pts)
+    for bad_kw in (dict(aspect=(-1.0, 1.0)), dict(aspect=(1.0, 1.0, 1.0)), dict(aspect=2.0),
+                   dict(n_orientations=2.5), dict(n_blocks=1)):
+        with pytest.raises(ValueError):
+            cp.partition_coefficients_rigid(cube, [5.0], **bad_kw)

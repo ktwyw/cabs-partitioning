@@ -120,8 +120,11 @@ def hard_sphere(geometry: str, radius_over_d) -> np.ndarray:
     powers = {"slit": 1, "channel": 2, "cylinder": 2, "box": 3, "sphere": 3}
     if geometry not in powers:
         raise ValueError(f"unknown geometry {geometry!r}")
-    power = powers[geometry]
-    return np.maximum(1 - 2 * np.asarray(radius_over_d, dtype=float), 0.0) ** power
+    x = np.asarray(radius_over_d, dtype=float)
+    if (x < 0).any() or not np.isfinite(x).all():
+        raise ValueError("radius_over_d must be finite and not negative")
+    out = np.maximum(1 - 2 * x, 0.0) ** powers[geometry]
+    return float(out) if np.ndim(radius_over_d) == 0 else out
 
 
 def _lens_area(separation, radius):
@@ -170,6 +173,14 @@ def rod(geometry: str, length_over_d, aspect=(1.0, 1.0)) -> np.ndarray:
         raise ValueError("length_over_d must be finite and not negative")
     if geometry not in ("slit", "channel", "box", "cylinder", "sphere"):
         raise ValueError(f"unknown geometry {geometry!r}")
+    try:
+        if len(aspect) != 2:
+            raise ValueError
+        aspect = (float(aspect[0]), float(aspect[1]))
+    except (TypeError, ValueError):
+        raise ValueError("aspect must be a pair of numbers, for example (1.0, 1.0)") from None
+    if not (np.isfinite(aspect).all() and min(aspect) > 0):
+        raise ValueError("both aspect ratios must be positive and finite")
     out = np.empty_like(ratio)
     for i, q in enumerate(ratio):
         if q == 0:
@@ -208,19 +219,29 @@ def wide_pore(geometry: str, rs_over_d, c2: float = C2_IDEAL) -> np.ndarray:
               C2 = 1 that of a hard sphere, up to the cubic term)
     """
     y = np.asarray(rs_over_d, dtype=float)
+    if (y < 0).any() or not np.isfinite(y).all():
+        raise ValueError("rs_over_d must be finite and not negative")
+    if not np.isfinite(c2):
+        raise ValueError("c2 must be finite")
     if geometry in ("slit", "channel", "box"):
-        return hard_sphere(geometry, y)
+        return hard_sphere(geometry, rs_over_d)
     lam = 2 * y
     if geometry == "cylinder":
-        return 1 - 2 * lam + c2 * lam**2
-    if geometry == "sphere":
-        return 1 - 3 * lam + 3 * c2 * lam**2
-    raise ValueError(f"unknown geometry {geometry!r}")
+        out = 1 - 2 * lam + c2 * lam**2
+    elif geometry == "sphere":
+        out = 1 - 3 * lam + 3 * c2 * lam**2
+    else:
+        raise ValueError(f"unknown geometry {geometry!r}")
+    return float(out) if np.ndim(rs_over_d) == 0 else out
 
 
 def rs_ideal(rg):
     """Steric exclusion radius of a long ideal chain, Rs = 2 Rg / sqrt(pi) (2008 paper, eq. 45)."""
-    return 2 * np.asarray(rg, dtype=float) / np.sqrt(np.pi)
+    r = np.asarray(rg, dtype=float)
+    if (r < 0).any() or not np.isfinite(r).all():
+        raise ValueError("rg must be finite and not negative")
+    out = 2 * r / np.sqrt(np.pi)
+    return float(out) if np.ndim(rg) == 0 else out
 
 
 def rs_fjc_fit(n_beads, bond_length: float = 1.0):
@@ -230,12 +251,23 @@ def rs_fjc_fit(n_beads, bond_length: float = 1.0):
     calculations it is low by 0.1 to 0.7 per cent for N between 15 and 5000.
     """
     n = np.asarray(n_beads, dtype=float)
-    return bond_length * 0.4607 * np.sqrt(n) * (1 - 0.7329 / np.sqrt(n))
+    b = np.asarray(bond_length, dtype=float)
+    if not np.isfinite(n).all() or (n < 2).any():
+        raise ValueError("n_beads must be finite and at least 2")
+    if not np.isfinite(b).all() or (b <= 0).any():
+        raise ValueError("bond_length must be positive and finite")
+    out = b * 0.4607 * np.sqrt(n) * (1 - 0.7329 / np.sqrt(n))
+    return float(out) if np.ndim(n_beads) == 0 and np.ndim(bond_length) == 0 else out
 
 
 def _span_terms(s, rg):
     """Points at which the series is needed: 0 < s and Rg/s >= 0.05 (beyond that F = 1 to rounding)."""
+    rg = float(rg)
+    if not (np.isfinite(rg) and rg > 0):
+        raise ValueError("rg must be positive and finite")
     s = np.atleast_1d(np.asarray(s, dtype=float))
+    if not np.isfinite(s).all():
+        raise ValueError("span must be finite")
     with np.errstate(divide="ignore"):
         need = (s > 0) & (rg / np.where(s > 0, s, 1.0) >= 0.05)
     return s, need

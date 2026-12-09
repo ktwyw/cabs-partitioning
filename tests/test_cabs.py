@@ -20,6 +20,14 @@ def test_chain_generator():
     assert abs(cosines.mean()) < 0.01                                 # successive bonds are uncorrelated
     with pytest.raises(ValueError):
         cp.generate_fjc(1, 10, rng)
+    with pytest.raises(ValueError):
+        cp.generate_fjc(5, 0, rng)
+    with pytest.raises(ValueError):
+        cp.generate_fjc(5, 2, rng, bond_length=-1.0)
+    with pytest.raises(ValueError):
+        cp.radius_of_gyration_fjc(1)
+    with pytest.raises(ValueError):
+        cp.radius_of_gyration_fjc(10, bond_length=0.0)
 
 
 def test_random_frames_are_rotations_and_isotropic():
@@ -248,9 +256,9 @@ def test_invalid_input():
     with pytest.raises(ValueError):
         cp.partition_coefficients(10, [1.0], n_blocks=1)
     for bad in (dict(sizes=[]), dict(sizes=[np.nan]), dict(sizes=[np.inf]), dict(sizes=[1e200]),
-                dict(aspect=(-2.0, 1.0)), dict(aspect=2.0), dict(bond_length=0.0),
+                dict(aspect=(-2.0, 1.0)), dict(aspect=(1.0, 1.0, 1.0)), dict(aspect=2.0), dict(bond_length=0.0),
                 dict(n_conformations=0), dict(n_orientations=0), dict(workers=0), dict(n_beads=2.5),
-                dict(geometries=[])):
+                dict(min_fits=0), dict(geometries=[])):
         arguments = dict(n_beads=10, sizes=[1.0])
         arguments.update(bad)
         with pytest.raises(ValueError):
@@ -277,6 +285,7 @@ def test_command_line(tmp_path, capsys):
 
 @pytest.mark.parametrize("arguments", [
     ["-N", "1", "-d", "3"], ["-N", "5", "-d", "-3"], ["-N", "5", "-d", "3", "-n", "0"],
+    ["-N", "5", "-d", "3", "-n", "nan"], ["-N", "5", "-d", "3", "-n", "inf"],
     ["-N", "5", "-d", "3", "--blocks", "1"], ["-N", "5", "-d", "3", "--aspect", "0", "1"],
     ["-N", "5", "--rg-over-d", "0.5", "0.1"], ["-N", "5", "--rg-over-d", "0.1", "0.5", "--points", "1"],
     ["-N", "5", "-d", "3", "-o", "/nonexistent-folder/k0.csv"],

@@ -123,7 +123,7 @@ def figure_partition(theme, result, x):
             ax.plot(grid, theory.casassa(name, grid), color=color, lw=1.4)
             ax.plot(x[ok][::1 if log else 2], result.K[name][ok][::1 if log else 2], "o", ms=4.5, color=color,
                     mec=t["surface"], mew=0.6, label=LABELS[name])
-        ax.set_xlabel("$R_g\\,/\\,d$")
+        ax.set_xlabel(r"$R_g\,/\,d$")
     axes[0].set(xlim=(0, 0.7), ylim=(0, 1), ylabel="partition coefficient $K_0$", title="Linear scale")
     axes[1].set(xlim=(0, 1), ylim=(1e-4, 1.5), yscale="log", title="Logarithmic scale")
     axes[0].legend(loc="upper right", title="1000 beads (symbols)\nlong-chain limit (lines)", alignment="left")
@@ -142,9 +142,9 @@ def figure_universality(theme, chains):
         axes[1].plot(result.Rs_over_d, result.K["slit"], color=color, label=label)
     grid = np.linspace(0, 0.5, 50)
     axes[1].plot(grid, 1 - 2 * grid, color=t["ink"], lw=1.2, ls=(0, (4, 3)), label="$1 - 2R_s/d$")
-    axes[0].set(xlim=(0, 1), ylim=(0, 1), xlabel="$R_g\\,/\\,d$", ylabel="partition coefficient $K_0$",
+    axes[0].set(xlim=(0, 1), ylim=(0, 1), xlabel=r"$R_g\,/\,d$", ylabel="partition coefficient $K_0$",
                 title="Against the radius of gyration")
-    axes[1].set(xlim=(0, 1), xlabel="$R_s\\,/\\,d$", title="Against the steric exclusion radius")
+    axes[1].set(xlim=(0, 1), xlabel=r"$R_s\,/\,d$", title="Against the steric exclusion radius")
     axes[0].legend(loc="upper right", title="slit")
     axes[1].legend(loc="upper right")
     fig.tight_layout()
@@ -165,7 +165,7 @@ def figure_ellipsoid(theme):
     for name, color in zip(ORDER, t["series"]):
         ax.plot(y_fine, ellipsoid.partition(name, shape, rs / y_fine), color=color, lw=1.5)
         ax.plot(y, cabs.K[name], "o", ms=4.5, color=color, mec=t["surface"], mew=0.6, label=LABELS[name])
-    ax.set(xlim=(0, 0.7), ylim=(0, 1), xlabel="$R_s\\,/\\,d$", ylabel="partition coefficient $K_0$",
+    ax.set(xlim=(0, 0.7), ylim=(0, 1), xlabel=r"$R_s\,/\,d$", ylabel="partition coefficient $K_0$",
            title="Ellipsoid with semi-axes 1 : 2 : 3.5")
     ax.legend(loc="upper right", title="theory (lines)\nCABS (symbols)", alignment="left")
     ax = axes_[1]
@@ -176,7 +176,7 @@ def figure_ellipsoid(theme):
         ax.plot(lam, ellipsoid.cylinder(spheroid, 2 * ellipsoid.steric_radius(spheroid) / lam), color=color,
                 label=f"{label}  ($C_2$ = {ellipsoid.roundness(spheroid):.2f})")
     ax.plot(lam, theory.rod("cylinder", 2 * lam), color=t["ink"], lw=1.4, ls=(0, (4, 3)), label="thin rod  ($C_2$ = 0)")
-    ax.set(xlim=(0, 1), xlabel="$R_s\\,/\\,R_p$", title="Spheroids in a cylindrical pore (theory)")
+    ax.set(xlim=(0, 1), xlabel=r"$R_s\,/\,R_p$", title="Spheroids in a cylindrical pore (theory)")
     ax.legend(loc="upper right")
     fig.tight_layout()
     fig.savefig(OUT / f"ellipsoid_{theme}.png", dpi=110)
@@ -234,7 +234,7 @@ def animation_method(theme, ensemble, n_beads=300, seed=21, frames=44):
     ax2.plot(lam_curve, single, color=t["series"][1], lw=1.6, label="this conformation, this view")
     ax2.plot(lam_ens[order], ensemble.K["cylinder"][order], color=t["series"][0], lw=2.4,
              label="$K_0$: average over all\nconformations and orientations")
-    ax2.set(xlim=(0, 1.3), ylim=(0, 1), xlabel="$R_s\\,/\\,R_p$   (molecule size / pore radius)",
+    ax2.set(xlim=(0, 1.3), ylim=(0, 1), xlabel=r"$R_s\,/\,R_p$   (molecule size / pore radius)",
             ylabel="fraction of the pore cross-section", title="Every pore size from the same sample")
     ax2.legend(loc="upper right")
     marker_single, = ax2.plot([], [], "o", ms=8, color=t["series"][1], mec=t["surface"], mew=1.5, zorder=5)

@@ -148,13 +148,17 @@ def _run_block(args):
         span = geometry.spans(proj)                                  # (m, n_orient, 3)
         span_sum += span.mean(axis=(1, 2)).sum()
         hist += np.histogram(span, bins=_HIST_BINS, range=(0.0, hist_max))[0]
-        # roundness parameter C2 (2010 paper, eq. 23): beta = largest coordinate along one axis,
-        # gamma = coordinate along a second axis of the bead that attains it
+        # roundness parameter C2 (2010 paper, eq. 23): beta = largest coordinate along plus/minus
+        # each triad axis, gamma = coordinate along a second axis of the bead that attains it
+        rolled = np.roll(proj, -1, axis=-2)
         top = proj.argmax(axis=-1)                                   # (m, n_orient, 3)
-        beta = np.take_along_axis(proj, top[..., None], axis=-1)[..., 0]
-        gamma = np.take_along_axis(np.roll(proj, -1, axis=-2), top[..., None], axis=-1)[..., 0]
-        beta2_sum += (beta**2).mean(axis=(1, 2)).sum()
-        gamma2_sum += (gamma**2).mean(axis=(1, 2)).sum()
+        bot = proj.argmin(axis=-1)
+        beta_top = np.take_along_axis(proj, top[..., None], axis=-1)[..., 0]
+        gamma_top = np.take_along_axis(rolled, top[..., None], axis=-1)[..., 0]
+        beta_bot = np.take_along_axis(proj, bot[..., None], axis=-1)[..., 0]
+        gamma_bot = np.take_along_axis(rolled, bot[..., None], axis=-1)[..., 0]
+        beta2_sum += 0.5 * (beta_top**2 + beta_bot**2).mean(axis=(1, 2)).sum()
+        gamma2_sum += 0.5 * (gamma_top**2 + gamma_bot**2).mean(axis=(1, 2)).sum()
         for name in names:
             if name == "slit":
                 frac = geometry.slit(span, sizes)
@@ -237,6 +241,7 @@ def partition_coefficients(n_beads, sizes, geometries=geometry.GEOMETRIES, *,
     n_orientations = _as_int(n_orientations, "n_orientations", 1)
     n_blocks = _as_int(n_blocks, "n_blocks", 2)
     workers = min(_as_int(workers, "workers", 1), n_blocks)
+    min_fits = _as_int(min_fits, "min_fits", 1)
     sizes = np.atleast_1d(np.asarray(sizes, dtype=float))
     if sizes.ndim != 1 or sizes.size == 0 or not np.isfinite(sizes).all() or (sizes <= 0).any():
         raise ValueError("sizes must be a non-empty one-dimensional array of positive, finite numbers")
@@ -246,8 +251,10 @@ def partition_coefficients(n_beads, sizes, geometries=geometry.GEOMETRIES, *,
     if (sizes / bond_length).max() > 1e100 or (sizes / bond_length).min() < 1e-100:
         raise ValueError("pore sizes must lie between 1e-100 and 1e100 bond lengths")
     try:
+        if len(aspect) != 2:
+            raise ValueError
         aspect = (float(aspect[0]), float(aspect[1]))
-    except (TypeError, IndexError):
+    except (TypeError, ValueError):
         raise ValueError("aspect must be a pair of numbers, for example (1.0, 1.0)") from None
     if not (np.isfinite(aspect).all() and min(aspect) > 0):
         raise ValueError("both aspect ratios must be positive and finite")
@@ -289,7 +296,8 @@ def partition_coefficients(n_beads, sizes, geometries=geometry.GEOMETRIES, *,
     c2 = (pooled("beta2") - pooled("gamma2")) / rs**2
     hist = sum(block["hist"] for block in blocks)
     edges = np.linspace(0.0, hist_max, _HIST_BINS + 1)
-    pdf = hist / (hist.sum() * np.diff(edges)) if hist.sum() else hist.astype(float)
+    total_spans = per_block * n_blocks * n_orientations * 3
+    pdf = hist / (total_spans * np.diff(edges))
     return PartitionResult(
         n_beads=n_beads, bond_length=bond_length, sizes=sizes, K=K, K_err=K_err,
         resolved=resolved, n_fits=n_fits,

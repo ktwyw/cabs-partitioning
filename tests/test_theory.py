@@ -92,8 +92,21 @@ def test_bad_arguments():
     for function in (theory.casassa, theory.rod, theory.wide_pore, theory.hard_sphere):
         with pytest.raises(ValueError):
             function("triangle", 0.1)
-    with pytest.raises(ValueError):
-        theory.rod("slit", -1.0)
-    with pytest.raises(ValueError):
-        theory.casassa("slit", [-0.1])
+        for bad_x in (-0.1, np.nan, np.inf, [-0.1]):
+            with pytest.raises(ValueError):
+                function("slit", bad_x)
+    for bad_aspect in ((-1.0, 1.0), (1.0, 0.0), (1.0, 1.0, 1.0), 2.0, (np.nan, 1.0)):
+        with pytest.raises(ValueError):
+            theory.rod("channel", 0.5, aspect=bad_aspect)
+    for bad_rg in (-1.0, np.nan, np.inf):
+        with pytest.raises(ValueError):
+            theory.rs_ideal(bad_rg)
+    for bad_fit in ((1, 1.0), (10, 0.0), (10, -1.0), (np.nan, 1.0)):
+        with pytest.raises(ValueError):
+            theory.rs_fjc_fit(*bad_fit)
+    for fn in (theory.span_cdf_ideal, theory.span_pdf_ideal):
+        for bad_args in (([1.0], 0.0), ([1.0], -1.0), ([np.nan], 1.0), ([1.0], np.inf)):
+            with pytest.raises(ValueError):
+                fn(*bad_args)
+    assert np.ndim(theory.hard_sphere("sphere", 0.1)) == 0 and np.ndim(theory.wide_pore("cylinder", 0.1)) == 0
     assert theory.span_pdf_ideal(0.0, 1.0) == 0.0 and np.array_equal(theory.span_cdf_ideal([0.0, -1.0], 1.0), [0, 0])

@@ -20,6 +20,11 @@ def generate_fjc(n_beads: int, n_chains: int, rng: np.random.Generator,
     """
     if n_beads < 2:
         raise ValueError("a chain needs at least two beads")
+    if n_chains < 1:
+        raise ValueError("n_chains must be at least 1")
+    bond_length = float(bond_length)
+    if not (np.isfinite(bond_length) and bond_length > 0):
+        raise ValueError("bond_length must be positive and finite")
     steps = rng.standard_normal((n_chains, n_beads - 1, 3))
     steps /= np.linalg.norm(steps, axis=2, keepdims=True)
     positions = np.zeros((n_chains, n_beads, 3))
@@ -80,9 +85,16 @@ def hull_points(positions: np.ndarray) -> np.ndarray:
     return reduced
 
 
-def radius_of_gyration_fjc(n_beads: int, bond_length: float = 1.0) -> float:
+def radius_of_gyration_fjc(n_beads: int, bond_length: float = 1.0):
     """Exact root-mean-square radius of gyration of a freely jointed chain.
 
     <Rg^2> = b^2 (N^2 - 1) / (6 N) for N beads; equation (48) of the 2008 paper.
     """
-    return bond_length * np.sqrt((n_beads**2 - 1) / (6.0 * n_beads))
+    n = np.asarray(n_beads, dtype=float)
+    b = np.asarray(bond_length, dtype=float)
+    if not np.isfinite(n).all() or (n < 2).any():
+        raise ValueError("n_beads must be finite and at least 2")
+    if not np.isfinite(b).all() or (b <= 0).any():
+        raise ValueError("bond_length must be positive and finite")
+    out = b * np.sqrt((n**2 - 1) / (6.0 * n))
+    return float(out) if np.ndim(n_beads) == 0 and np.ndim(bond_length) == 0 else out

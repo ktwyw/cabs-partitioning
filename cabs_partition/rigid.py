@@ -14,6 +14,7 @@ from scipy.spatial import ConvexHull, QhullError
 
 from . import geometry
 from .chains import random_frames
+from .estimator import _as_int
 
 __all__ = ["RigidResult", "partition_coefficients_rigid", "ellipsoid_points"]
 
@@ -52,8 +53,9 @@ def ellipsoid_points(axes, n_points: int = 4000) -> np.ndarray:
     the true one by a fraction of about 1 / n_points, so K0 comes out slightly too large.
     """
     a = np.asarray(axes, dtype=float)
-    if a.shape != (3,) or (a <= 0).any():
-        raise ValueError("axes must be three positive semi-axes")
+    if a.shape != (3,) or not np.isfinite(a).all() or (a <= 0).any():
+        raise ValueError("axes must be three positive, finite semi-axes")
+    n_points = _as_int(n_points, "n_points", 4)
     i = np.arange(n_points) + 0.5
     z = 1 - 2 * i / n_points
     phi = i * np.pi * (3 - np.sqrt(5))
@@ -90,9 +92,16 @@ def partition_coefficients_rigid(points, sizes, geometries=geometry.GEOMETRIES, 
     names = [geometries] if isinstance(geometries, str) else list(dict.fromkeys(geometries))
     if not names or any(name not in geometry.GEOMETRIES for name in names):
         raise ValueError(f"choose geometries from {geometry.GEOMETRIES}")
-    if n_blocks < 2 or n_orientations < 1:
-        raise ValueError("n_blocks must be at least 2 and n_orientations at least 1")
-    aspect = (float(aspect[0]), float(aspect[1]))
+    n_orientations = _as_int(n_orientations, "n_orientations", 1)
+    n_blocks = _as_int(n_blocks, "n_blocks", 2)
+    try:
+        if len(aspect) != 2:
+            raise ValueError
+        aspect = (float(aspect[0]), float(aspect[1]))
+    except (TypeError, ValueError):
+        raise ValueError("aspect must be a pair of numbers, for example (1.0, 1.0)") from None
+    if not (np.isfinite(aspect).all() and min(aspect) > 0):
+        raise ValueError("both aspect ratios must be positive and finite")
     if len(points) > 4:
         try:
             points = points[ConvexHull(points).vertices]
@@ -114,11 +123,15 @@ def partition_coefficients_rigid(points, sizes, geometries=geometry.GEOMETRIES, 
             proj = np.einsum("moac,kc->moak", frames, points)
             span = geometry.spans(proj)
             span_sum += span.mean(axis=(1, 2)).sum()
+            rolled = np.roll(proj, -1, axis=-2)
             top = proj.argmax(axis=-1)
-            beta = np.take_along_axis(proj, top[..., None], axis=-1)[..., 0]
-            gamma = np.take_along_axis(np.roll(proj, -1, axis=-2), top[..., None], axis=-1)[..., 0]
-            beta2 += (beta**2).mean(axis=(1, 2)).sum()
-            gamma2 += (gamma**2).mean(axis=(1, 2)).sum()
+            bot = proj.argmin(axis=-1)
+            beta_top = np.take_along_axis(proj, top[..., None], axis=-1)[..., 0]
+            gamma_top = np.take_along_axis(rolled, top[..., None], axis=-1)[..., 0]
+            beta_bot = np.take_along_axis(proj, bot[..., None], axis=-1)[..., 0]
+            gamma_bot = np.take_along_axis(rolled, bot[..., None], axis=-1)[..., 0]
+            beta2 += 0.5 * (beta_top**2 + beta_bot**2).mean(axis=(1, 2)).sum()
+            gamma2 += 0.5 * (gamma_top**2 + gamma_bot**2).mean(axis=(1, 2)).sum()
             for name in names:
                 if name == "slit":
                     frac = geometry.slit(span, sizes)
@@ -141,9 +154,13 @@ def partition_coefficients_rigid(points, sizes, geometries=geometry.GEOMETRIES, 
     K = {name: np.mean([b["K"][name] for b in blocks], axis=0) for name in names}
     K_err = {name: std_err([b["K"][name] for b in blocks]) for name in names}
     rs = 0.5 * float(np.mean([b["span"] for b in blocks]))
-    c2 = float(np.mean([b["beta2"] - b["gamma2"] for b in blocks])) / rs**2
+    if rs == 0.0:
+        c2, c2_err = 0.0, 0.0
+    else:
+        c2 = float(np.mean([b["beta2"] - b["gamma2"] for b in blocks])) / rs**2
+        c2_err = float(std_err([(b["beta2"] - b["gamma2"]) / (0.5 * b["span"]) ** 2 for b in blocks]))
     return RigidResult(
         sizes=sizes, K=K, K_err=K_err, Rs=rs, Rs_err=float(0.5 * std_err([b["span"] for b in blocks])),
-        C2=c2, C2_err=float(std_err([(b["beta2"] - b["gamma2"]) / (0.5 * b["span"]) ** 2 for b in blocks])),
+        C2=c2, C2_err=c2_err,
         n_points=len(points), n_orientations=per_block * n_blocks, n_blocks=int(n_blocks), seed=int(root.entropy),
     )

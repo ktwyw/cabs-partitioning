@@ -29,14 +29,14 @@ $$C_2 = \frac{S}{4\pi R_s^2}.$$
 
 For a spheroid with equatorial semi-axis $a$ and polar semi-axis $c$,
 
-$$R_s = \frac{c}{2} + \frac{a^2}{2\sqrt{c^2-a^2}}\,\operatorname{arsinh}\frac{\sqrt{c^2-a^2}}{a}\quad(c>a),\qquad
+$$R_s = \frac{c}{2} + \frac{a^2}{2\sqrt{c^2-a^2}}\,\mathrm{arsinh}\frac{\sqrt{c^2-a^2}}{a}\quad(c>a),\qquad
 R_s = \frac{c}{2} + \frac{a^2}{2\sqrt{a^2-c^2}}\,\arcsin\frac{\sqrt{a^2-c^2}}{a}\quad(c<a).$$
 
 | Shape | $R_s$ | $C_2$ |
 | --- | --- | --- |
 | sphere of radius $a$ | $a$ | 1 |
-| thin rod of length $L$ ($a = b \to 0$, $c = L/2$) | $L/4$ | 0 |
-| flat disc of radius $a$ ($c \to 0$) | $\pi a/4$ | $8/\pi^2 = 0.811$ |
+| thin rod of length $L$, with $a = b \to 0$ and $c = L/2$ | $L/4$ | 0 |
+| flat disc of radius $a$, with $c \to 0$ | $\pi a/4$ | $8/\pi^2 = 0.811$ |
 
 These limits of $R_s$ agree with Table I of the 2008 article.
 
@@ -57,31 +57,31 @@ $$K_0^{\text{slit}} = 1 - \frac{2R_s}{d},\qquad
 K_0^{\text{channel}} = 1 - \frac{4R_s}{d} + \frac{4M_2}{d^2},\qquad
 K_0^{\text{box}} = 1 - \frac{6R_s}{d} + \frac{12M_2}{d^2} - \frac{8M_3}{d^3},$$
 
-with $M_2 = \langle h(\mathbf{u}_1)h(\mathbf{u}_2)\rangle$ and
-$M_3 = \langle h(\mathbf{u}_1)h(\mathbf{u}_2)h(\mathbf{u}_3)\rangle$. These are exact for
-$d \ge 2a_{\max}$. For a sphere $M_2 = a^2$ and $M_3 = a^3$, which gives $(1 - 2a/d)^2$ and
-$(1 - 2a/d)^3$. For every ellipsoid examined numerically $M_2 \le R_s^2$, with equality for the
-sphere, so the channel result lies below $(1 - 2R_s/d)^2$ by $4(R_s^2 - M_2)/d^2$. This is an
+with $M _ 2 = \langle h(\mathbf{u} _ 1)h(\mathbf{u} _ 2)\rangle$ and
+$M _ 3 = \langle h(\mathbf{u} _ 1)h(\mathbf{u} _ 2)h(\mathbf{u} _ 3)\rangle$. These are exact for
+$d \ge 2a _ {\max}$. For a sphere $M _ 2 = a^2$ and $M _ 3 = a^3$, which gives $(1 - 2a/d)^2$ and
+$(1 - 2a/d)^3$. For every ellipsoid examined numerically $M _ 2 \le R _ s^2$, with equality for the
+sphere, so the channel result lies below $(1 - 2R _ s/d)^2$ by $4(R _ s^2 - M _ 2)/d^2$. This is an
 observation about ellipsoids, without proof here, and not a property of convex bodies in
-general: for a cube $M_2 > R_s^2$.
+general: for a cube $M _ 2 > R _ s^2$.
 
 For narrower pores the averages are evaluated by quadrature over orientations.
 
-**Smallest pore.** The particle enters a slit if $d > 2a_{\min}$. For the channel,
-$h(\mathbf{u}_1)^2 + h(\mathbf{u}_2)^2$ is the trace of the matrix
-$\mathsf{A} = \operatorname{diag}(a^2,b^2,c^2)$ restricted to the plane of the two normals,
+**Smallest pore.** The particle enters a slit if $d > 2a _ {\min}$. For the channel,
+$h(\mathbf{u} _ 1)^2 + h(\mathbf{u} _ 2)^2$ is the trace of the matrix
+$\mathsf{A} = \mathrm{diag}(a^2,b^2,c^2)$ restricted to the plane of the two normals,
 which is at least the sum of the two smallest eigenvalues; for the box the sum of the three
-$h(\mathbf{u}_i)^2$ is the full trace. The largest of the widths is therefore at least
+$h(\mathbf{u} _ i)^2$ is the full trace. The largest of the widths is therefore at least
 
-$$d_{\min}^{\text{channel}} = \sqrt{2\,(a_{\text{mid}}^2 + a_{\min}^2)},\qquad
+$$d_{\min}^{\text{channel}} = \sqrt{2(a_{\text{mid}}^2 + a_{\min}^2)},\qquad
 d_{\min}^{\text{box}} = 2\sqrt{\tfrac{1}{3}(a^2+b^2+c^2)},$$
 
 and both bounds are attained. For the channel, put the two shorter axes along the diagonals
-of the square, $\mathbf{u}_{1,2} = (\mathbf{e}_{\min} \pm \mathbf{e}_{\text{mid}})/\sqrt2$. For
-the box, choose $\mathbf{u}_3$ in the plane of the shortest and longest axes with
-$\mathbf{u}_3^{\mathsf T}\mathsf{A}\mathbf{u}_3 = \tfrac13\operatorname{tr}\mathsf{A}$, and
-$\mathbf{u}_{1,2}$ at 45° to the principal axes of $\mathsf{A}$ restricted to the plane normal to
-$\mathbf{u}_3$; the three widths are then equal. For a spheroid this puts the symmetry axis
+of the square, $\mathbf{u} _ {1,2} = (\mathbf{e} _ {\min} \pm \mathbf{e} _ {\text{mid}})/\sqrt{2}$. For
+the box, choose $\mathbf{u} _ 3$ in the plane of the shortest and longest axes with
+$\mathbf{u} _ 3^{\mathsf T}\mathsf{A}\mathbf{u} _ 3 = \tfrac{1}{3}\mathrm{tr}\,\mathsf{A}$, and
+$\mathbf{u} _ {1,2}$ at 45° to the principal axes of $\mathsf{A}$ restricted to the plane normal to
+$\mathbf{u} _ 3$; the three widths are then equal. For a spheroid this puts the symmetry axis
 along a body diagonal of the cube.
 
 ## 4. Cylindrical pore
@@ -96,8 +96,8 @@ p^2q^2 = b^2c^2n_x^2 + a^2c^2n_y^2 + a^2b^2n_z^2.$$
 **Allowed positions of the pore axis.** The particle fits if the disc of radius $R_p$ about the
 pore axis covers the shadow. The set $M$ of such axis positions, relative to the centre of the
 particle, is the disc eroded by the shadow: $\mathbf{c}\in M$ if and only if
-$\mathbf{c}\cdot\mathbf{u} \le R_p - h(\mathbf{u})$ for every in-plane direction $\mathbf{u}$
-(using $h(-\mathbf{u}) = h(\mathbf{u})$).
+$\mathbf{c}\cdot\mathbf{u} \le R _ p - h(\mathbf{u})$ for every in-plane direction $\mathbf{u}$
+(since $h(-\mathbf{u}) = h(\mathbf{u})$ holds).
 
 **Wide pores.** A function $g(\theta)$ is the support function of a planar convex set if
 $g + g'' \ge 0$. For $g = R_p - h$ this reads $R_p \ge h + h''$, and $h + h''$ is the radius of
@@ -118,12 +118,12 @@ the coefficient $C_2$ for a convex body as its surface area relative to that of 
 radius $R_s$.
 
 **Narrower pores.** If $p \le R_p < p^2/q$, the curve $\mathbf{c}(t) = \mathbf{x}(t) - R_p\,\mathbf{n}(t)$,
-traced by the centres of circles of radius $R_p$ that enclose the shadow near its point
-$\mathbf{x}(t) = (p\cos t, q\sin t)$ and touch it there ($\mathbf{n}$ is the outward normal),
+traced by the centres of circles of radius $R _ p$ that enclose the shadow near its point
+$\mathbf{x}(t) = (p\cos t, q\sin t)$ and touch it there (with $\mathbf{n}$ the outward normal),
 doubles back near the flat sides of the ellipse. The boundary of $M$ is the part of the curve with
-$|\sin t| \le \sin t_1$,
+$|\sin t| \le \sin t _ 1$,
 
-$$\sin^2 t_1 = \frac{q^2\,(R_p^2/p^2 - 1)}{p^2 - q^2},$$
+$$\sin^2 t_1 = \frac{q^2(R_p^2/p^2 - 1)}{p^2 - q^2},$$
 
 and $M$ has two corners on the minor axis. Its area is a one-dimensional integral along this
 boundary. If $R_p < p$ the shadow does not fit at all. Averaging the area over the direction
@@ -137,15 +137,15 @@ noted in the Supporting Information of the 2010 article.
 ## 5. Spherical cavity
 
 A sphere looks the same from every direction, so no orientation average is needed:
-$K_0 = \operatorname{Vol}(M)\big/\tfrac43\pi R_p^3$, where $M$ is the ball of radius $R_p$
+$K _ 0 = \mathrm{Vol}(M)\big/\tfrac{4}{3}\pi R _ p^3$, where $M$ is the ball of radius $R _ p$
 eroded by the ellipsoid.
 
-**Wide cavities.** If $R_p$ is at least the largest principal radius of curvature of the
-ellipsoid, $a_{\max}^2/a_{\min}$, then $M$ has support function $R_p - h$ and its volume
+**Wide cavities.** If $R _ p$ is at least the largest principal radius of curvature of the
+ellipsoid, $a _ {\max}^2/a _ {\min}$, then $M$ has support function $R _ p - h$ and its volume
 expands in mixed volumes of the ball $B$ and the ellipsoid $E$:
 
-$$\operatorname{Vol}(M) = R_p^3V(B,B,B) - 3R_p^2V(B,B,E) + 3R_pV(B,E,E) - V(E,E,E)
-= \tfrac43\pi R_p^3 - 4\pi R_p^2R_s + R_pS - V,$$
+$$\mathrm{Vol}(M) = R_p^3V(B,B,B) - 3R_p^2V(B,B,E) + 3R_pV(B,E,E) - V(E,E,E)
+= \tfrac{4}{3}\pi R_p^3 - 4\pi R_p^2R_s + R_pS - V,$$
 
 using $V(B,B,E) = \tfrac{4\pi}{3}R_s$ and $V(B,E,E) = S/3$. Therefore
 
@@ -160,12 +160,16 @@ volume is a one-dimensional integral along the same boundary curve.
 
 **Smallest cavity.** $K_0 > 0$ if and only if $R_p > a_{\max}$.
 
-**Triaxial ellipsoids at any size.** For $a_{\max} < R_p < a_{\max}^2/a_{\min}$ no closed form is
+**Triaxial ellipsoids at any size.** For $a _ {\max} < R _ p < a _ {\max}^2/a _ {\min}$ no closed form is
 given here. $M$ is star-shaped about the centre of the particle, so
-$\operatorname{Vol}(M) = \tfrac13\oint r_+(\mathbf{e})^3\,d\Omega$, where $r_+(\mathbf{e})$ is the
-distance along $\mathbf{e}$ at which the farthest point of the ellipsoid is exactly $R_p$ away.
-The farthest point from $\mathbf{c}$ is $x_i = a_i^2c_i/(a_i^2 - t)$ with $t > a_{\max}^2$ the
-root of $\sum_i a_i^2c_i^2/(t - a_i^2)^2 = 1$. The code integrates this over directions.
+$\mathrm{Vol}(M) = \tfrac{1}{3}\oint r _ +(\mathbf{e})^3\,d\Omega$, where $r _ +(\mathbf{e})$ is the
+distance along $\mathbf{e}$ at which the farthest point of the ellipsoid is exactly $R _ p$ away.
+The farthest point from $\mathbf{c}$ is $x _ i = a _ i^2c _ i/(a _ i^2 - t)$ with $t > a _ {\max}^2$ the
+root of $\sum _ i a _ i^2c _ i^2/(t - a _ i^2)^2 = 1$, except when $\mathbf{c}$ has zero component along
+the longest semi-axis and $\sum _ {a _ i < a _ {\max}} a _ i^2c _ i^2/(a _ {\max}^2 - a _ i^2)^2 \le 1$, where
+$t = a _ {\max}^2$ and the farthest distance is
+$a _ {\max}\sqrt{1 + \sum _ {a _ i < a _ {\max}} c _ i^2/(a _ {\max}^2 - a _ i^2)}$. The code integrates this
+over directions.
 
 ## 6. Summary
 
@@ -214,7 +218,8 @@ which is a polytope, the polynomials are asymptotic and not exact at any pore si
 - the eroded-disc area against a direct count on a grid, in all three regimes;
 - the wide-pore polynomials, inside their range of exactness, against routes that do not use
   them: Monte Carlo over orientations (slit, channel, box), the direction average of the
-  eroded-disc area (cylinder, to $10^{-12}$) and the farthest-point quadrature (sphere, to $10^{-9}$);
+  eroded-disc area (cylinder, within $10^{-12}$ of the polynomial) and the farthest-point
+  quadrature (sphere, within $10^{-9}$ of the polynomial);
 - the narrow-pore quadratures for slit, channel and box against Monte Carlo over orientations;
 - three routes for the sphere against each other (body of revolution, farthest-point
   quadrature, polynomial), and the triaxial case against brute-force insertion;

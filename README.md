@@ -328,4 +328,4 @@ repository" button shows the 2008 article; `CITATION.cff` also lists the 2010 on
 
 ## License
 
-[MIT](LICENSE). Maintained by [Yanwei Wang](https://github.com/ktwyw), Nazarbayev University.
+[MIT](LICENSE). Maintained by [Yanwei Wang](https://research.nu.edu.kz/en/persons/yanwei-wang/) ([ORCID 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833), `wangyanwei@gmail.com`), School of Engineering, Nazarbayev University, Astana, Kazakhstan.
